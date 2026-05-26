@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập GDCD - Quyền cơ bản của công dân</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; scroll-behavior: smooth; }
+        .option-button { transition: all 0.2s ease; border: 2px solid #e2e8f0; position: relative; }
+        .explanation-box { 
+            display: none; 
+            margin-top: 1rem; 
+            padding: 1rem; 
+            border-radius: 0.75rem; 
+            background-color: #f8fafc; 
+            border-left: 5px solid #6366f1;
+            font-size: 0.95rem;
+            color: #334155;
+            line-height: 1.5;
+        }
+        .show { display: block !important; animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .correct-state { background-color: #ecfdf5 !important; border-color: #10b981 !important; color: #065f46 !important; opacity: 1 !important; }
+        .wrong-state { background-color: #fef2f2 !important; border-color: #ef4444 !important; color: #991b1b !important; opacity: 1 !important; }
+        .disabled-state { opacity: 0.6; cursor: not-allowed; }
+
+        .timer-badge {
+            display: none;
+            font-size: 0.75rem;
+            background: #e0e7ff;
+            color: #4338ca;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            margin-left: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pb-32">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10 bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
+            <h1 class="text-3xl font-extrabold text-slate-900">Trắc nghiệm: Quyền Tự do Cơ bản của Công dân</h1>
+            <p class="text-slate-500 mt-2 text-lg">Hệ thống tự động chuyển câu sau <span class="font-bold text-indigo-600">5 giây</span> khi chọn đáp án.</p>
+            
+            <div id="summary-section" class="hidden mt-6 p-6 bg-indigo-50 rounded-2xl border border-indigo-100">
+                <p id="final-score" class="text-2xl font-bold text-indigo-700"></p>
+                <button onclick="window.location.reload()" class="mt-4 bg-indigo-600 text-white px-8 py-2 rounded-xl font-bold hover:bg-indigo-700 transition-all">Làm lại từ đầu</button>
+            </div>
+        </header>
+
+        <!-- Quiz List -->
+        <div id="quiz-container" class="space-y-12"></div>
+
+        <!-- Progress Footer -->
+        <div id="progress-footer" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 shadow-lg text-center z-50">
+            <div class="max-w-4xl mx-auto flex justify-between items-center px-4">
+                <div class="flex flex-col items-start">
+                    <span id="progress-text" class="text-slate-600 font-bold text-sm md:text-base">Tiến độ: 0/27 câu</span>
+                    <div id="auto-scroll-status" class="text-[10px] text-indigo-500 font-medium uppercase tracking-wider hidden">Sắp chuyển câu...</div>
+                </div>
+                <button id="btn-finish" class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-indigo-700 opacity-50 cursor-not-allowed" disabled>Xem tổng kết</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            { id: 1, q: "Theo quy định của pháp luật, công dân vi phạm quyền bất khả xâm phạm về thân thể khi", options: ["A. điều tra hiện trường gây án", "B. giam giữ người tố cáo.", "C. bảo mật thông tin quốc gia.", "D. truy tìm đối tượng phản động."], correct: 1, exp: "Tự ý giam, giữ người (đặc biệt là người tố cáo để trả thù) mà không có quyết định của cơ quan thẩm quyền là vi phạm quyền bất khả xâm phạm về thân thể." },
+            { id: 2, q: "Theo quy định của pháp luật, công dân vi phạm quyền bất khả xâm phạm về thân thể của người khác khi thực hiện hành vi nào dưới đây?", options: ["A. Giải cứu nạn nhân.", "B. Điều tra tội phạm.", "C. Theo dõi nghi phạm.", "D. Khống chế con tin."], correct: 3, exp: "Khống chế con tin là hành vi tự ý bắt, giữ người trái pháp luật, xâm phạm trực tiếp đến quyền bất khả xâm phạm về thân thể." },
+            { id: 3, q: "Bắt người trái pháp luật là xâm phạm đến quyền nào sau đây của công dân?", options: ["A. bắt người hợp pháp của công dân.", "B. bất khả xâm phạm thân thể của công dân.", "C. bảo hộ về tính mạng, sức khỏe của công dân.", "D. bất khả xâm phạm về chỗ ở của công dân."], correct: 1, exp: "Mọi hành vi bắt người không đúng trình tự, thủ tục hoặc thẩm quyền đều xâm phạm quyền bất khả xâm phạm về thân thể." },
+            { id: 4, q: "Giam giữ người quá thời hạn qui định là vi phạm quyền nào của công dân ?", options: ["A. Bất khả xâm phạm về thân thể.", "B. Pháp luật bảo hộ về danh dự, nhân phẩm.", "C. Bất khả xâm phạm về chỗ ở của công dân.", "D. Pháp luật bảo hộ về tính mạng, sức khoẻ."], correct: 0, exp: "Giam giữ người quá thời hạn mà không có lệnh gia hạn hợp pháp là vi phạm quyền bất khả xâm phạm về thân thể." },
+            { id: 5, q: "Theo quy định của pháp luật, công dân vi phạm quyền bất khả xâm phạm về thân thể khi", options: ["A. đánh người gây thương tích.", "B. đã tham gia giải cứu nạn nhân.", "C. bắt người theo quyết định của Toà án.", "D. giam giữ người trái pháp luật."], correct: 3, exp: "Giam giữ người trái pháp luật là nội dung cốt lõi của hành vi xâm phạm quyền bất khả xâm phạm về thân thể." },
+            { id: 6, q: "Pháp luật quy định không ai bị bắt, nếu không có quyết định của Toà án, quyết định phê chuẩn của Viện kiểm sát, trừ trường hợp", options: ["A. đã có chứng cứ rõ ràng, đầy đủ.", "B. gây khó khăn cho việc điều tra.", "C. phạm tội quả tang hoặc đang bị truy nã.", "D. cần ngăn chặn ngay người phạm tội bỏ trốn."], correct: 2, exp: "Đây là ngoại lệ duy nhất mà công dân hoặc cơ quan chức năng được phép bắt người ngay lập tức mà không cần lệnh trước." },
+            { id: 7, q: "Theo quy định của pháp luật, hành vi nào dưới đây vi phạm quyền bất khả xâm phạm về thân thể của công dân?", options: ["A. Theo dõi nạn nhân.", "B. Khống chế tội phạm.", "C. Bắt cóc con tin.", "D. Đe dọa giết người."], correct: 2, exp: "Bắt cóc con tin là hành vi chiếm giữ thân thể người khác trái pháp luật." },
+            { id: 8, q: "Theo quy định của pháp luật, cơ quan nhà nước có thẩm quyền vi phạm quyền bất khả xâm phạm về thân thể khi bắt giữ người đang", options: ["A. Khống chế và bắt giữ con tin.", "B. thực hiện hành vi giết người.", "C. Khống chế và bắt giữ tên trộm.", "D. thực hiện tội phạm rất nghiêm trọng."], correct: 3, exp: "Đối với tội phạm 'rất nghiêm trọng' hoặc 'đang chuẩn bị thực hiện', việc bắt giữ vẫn cần tuân thủ lệnh của cấp có thẩm quyền, không giống như tội phạm 'quả tang'." },
+            { id: 9, q: "Theo quy định của pháp luật, công dân vi phạm quyền được pháp luật bảo hộ về tính mạng, sức khỏe khi", options: ["A. thực hiện tố cáo nặc danh.", "B. mạo danh lực lượng chức năng.", "C. đánh người gây thương tích.", "D. theo dõi phạm nhân vượt ngục."], correct: 2, exp: "Xâm phạm đến sự an toàn của cơ thể người khác (gây thương tích) là vi phạm quyền được bảo hộ về tính mạng, sức khỏe." },
+            { id: 10, q: "Hành vi đánh người, làm tổn hại cho sức khỏe của người khác là xâm phạm đến quyền tự do cơ bản nào của công dân?", options: ["A. Bất khả xâm phạm về thân thể.", "B. Bảo hộ về danh dự, nhân phẩm.", "C. Tự do về thân thể của công dân.", "D. Bảo hộ về tính mạng, sức khỏe."], correct: 3, exp: "Cần phân biệt: 'Thân thể' liên quan đến giam/giữ; 'Tính mạng, sức khỏe' liên quan đến đánh đập/gây thương tích." },
+            { id: 11, q: "Theo quy định của pháp luật, công dân có hành vi đặt điều nói xấu người khác là vi phạm quyền", options: ["A. được bảo đảm an toàn, bí mật, thư tín, điện tín.", "B. bất khả xâm phạm về thân thể của công dân.", "C. được pháp luật bảo hộ về danh dự, nhân phẩm.", "D. được pháp luật bảo hộ về tính mạng, sức khỏe."], correct: 2, exp: "Hành vi đặt điều, nói xấu làm tổn thương giá trị tinh thần và uy tín cá nhân." },
+            { id: 12, q: "Theo quy định của pháp luật, công dân có hành vi nào sau đây xâm phạm đến danh dự, nhân phẩm của người khác?", options: ["A. Tung tin, bịa đặt nói xấu người khác.", "B. Đang thực hiện hành vi phạm tội.", "C. Theo dõi tội phạm nguy hiểm", "D. Lan truyền bí mật quốc gia."], correct: 0, exp: "Tung tin bịa đặt là xâm phạm quyền được pháp luật bảo hộ về danh dự, nhân phẩm." },
+            { id: 13, q: "Xúc phạm để hạ uy tín người khác là hành vi xâm phạm quyền được pháp luật bảo hộ về", options: ["A. tính mạng và sức khỏe của công dân.", "B. tinh thần của công dân.", "C. thể chất của công dân.", "D. về nhân phẩm, danh dự của công dân."], correct: 3, exp: "Nhân phẩm và danh dự là giá trị con người được pháp luật bảo vệ tuyệt đối khỏi sự xúc phạm." },
+            { id: 14, q: "Theo quy định của pháp luật, công dân có hành vi làm chết người là hành vi xâm phạm quyền được pháp luật bảo hộ về", options: ["A. danh dự của công dân.", "B. tính mạng và sức khỏe của công dân.", "C. nhân phẩm của công dân.", "D. tinh thần của công dân."], correct: 1, exp: "Tước đoạt mạng sống của người khác là vi phạm nghiêm trọng nhất về quyền tính mạng, sức khỏe." },
+            { id: 15, q: "Theo quy định của pháp luật, công dân có hành vi nào sau đây xâm phạm đến danh dự, nhân phẩm của người khác?", options: ["A. Trêu chọc bạn trong lớp.", "B. Giáo viên phê bình học sinh trên lớp.", "C. Xúc phạm hạ uy tín người khác.", "D. Cha mẹ phê bình con khi mắc lỗi."], correct: 2, exp: "Xúc phạm mang tính chất lăng mạ, hạ uy tín có hệ thống là hành vi vi phạm pháp luật." },
+            { id: 16, q: "Theo quy định của pháp luật, công dân có hành vi nào sau đây xâm phạm đến danh dự, nhân phẩm của người khác?", options: ["A. Ghép ảnh xúc phạm cá nhân.", "B. Chủ động đối thoại trực tuyến.", "C. Bày tỏ sở thích cá nhân", "D. Đề xuất đổi mới chính sách"], correct: 0, exp: "Sử dụng hình ảnh cắt ghép nhằm mục đích bêu rếu là xâm phạm danh dự, nhân phẩm." },
+            { id: 17, q: "Công dân có hành vi bịa đặt để hạ uy tín người khác là xâm phạm đến quyền được pháp luật bảo hộ về", options: ["A. danh dự nhân phẩm.", "B. Năng lực thể chất.", "C. tự do thân thể.", "D. tính mạng, sức khoẻ."], correct: 0, exp: "Bịa đặt liên quan trực tiếp đến nhân phẩm của người bị hại." },
+            { id: 18, q: "Theo quy định của pháp luật, cơ quan nhà nước có thẩm quyền được khám xét chỗ ở của công dân khi có căn cứ khẳng định chỗ ở của người đó có", options: ["A. hồ sơ đề nghị vay vốn ưu đãi.", "B. công cụ để thực hiện tội phạm.", "C. quyết định điều động nhân sự.", "D. đối tượng tố cáo nặc danh."], correct: 1, exp: "Khám chỗ ở được phép khi cần thu giữ tài liệu, đồ vật liên quan đến vụ án/tội phạm." },
+            { id: 19, q: "Theo quy định của pháp luật, cơ quan nhà nước có thẩm quyền được khám xét chỗ ở của công dân khi có căn cứ khẳng định chỗ ở của người đó có", options: ["A. bảo trợ người già neo đơn.", "B. đối tượng bị truy nã.", "C. quản lí hoạt động truyền thông.", "D. giám hộ trẻ em khuyết tật."], correct: 1, exp: "Truy bắt tội phạm bị truy nã là căn cứ hợp pháp để thực hiện lệnh khám chỗ ở." },
+            { id: 20, q: "Theo quy định của pháp luật, công dân không vi phạm quyền bất khả xâm phạm về chỗ ở của người khác khi tự ý vào nhà người khác để", options: ["A. cấp cứu người bị nạn.", "B. kiểm tra căn cước công dân.", "C. tuyên truyền bán hàng đa cấp.", "D. giới thiệu dịch vụ bảo hiểm."], correct: 0, exp: "Trong trường hợp khẩn cấp (cứu người, hỏa hoạn), việc vào nhà không bị coi là vi phạm." },
+            { id: 21, q: "Theo quy định của pháp luật, công dân không vi phạm quyền bất khả xâm phạm về chỗ ở của người khác khi tự ý vào nhà người khác để", options: ["A. xác định thông tin dịch tễ.", "B. dập tắt vụ hỏa hoạn.", "C. tìm hiểu bí quyết gia truyền.", "D. giới thiệu sản phẩm."], correct: 1, exp: "Tương tự như cấp cứu, dập lửa là tình huống khẩn cấp bảo vệ tài sản và tính mạng chung." },
+            { id: 22, q: "Việc khám xét chỗ ở của một người không được tiến hành tùy tiện mà phải tuân theo", options: ["A. trình tự, thủ tục do pháp luật quy định.", "B. chỉ đạo của cơ quan điều tra.", "C. yêu cầu của Viện Kiểm sát.", "D. yêu cầu của người bị hại."], correct: 0, exp: "Hiến pháp quy định việc khám xét chỗ ở phải đúng trình tự, thủ tục luật định." },
+            { id: 23, q: "Theo quy định của pháp luật, việc khám xét chỗ ở của người nào đó được tiến hành khi đủ căn cứ để khẳng định ở đó có", options: ["A. công cụ gây án.", "B. hoạt động tín ngưỡng.", "C. tổ chức sự kiện.", "D. bạo lực gia đình."], correct: 0, exp: "Căn cứ khám xét quan trọng nhất là sự hiện diện của tang vật hoặc công cụ phạm tội." },
+            { id: 24, q: "Theo quy định của pháp luật, hành vi nào dưới đây vi phạm quyền bất khả xâm phạm về chỗ ở của công dân?", options: ["A. Tự ý mở điện thoại của bạn.", "B. Đe dọa đánh người.", "C. Tự ý vào nhà người khác.", "D. Tung ảnh nóng của bạn lên facebook."], correct: 2, exp: "Chỗ ở bao gồm cả sân, vườn, nhà ở. Tự ý vào khi chưa được phép là vi phạm." },
+            { id: 25, q: "Tự tiện khám chỗ ở của người khác là xâm phạm đến quyền cơ bản nào của công dân?", options: ["A. Bảo hộ về tính mạng sức khỏe.", "B. Bất khả xâm phạm về chỗ ở.", "C. Bất khả xâm phạm về thân thể.", "D. Bảo hộ về danh dự nhân phẩm."], correct: 1, exp: "Hành vi 'tự tiện khám' trực tiếp xâm phạm quyền bất khả xâm phạm về chỗ ở." },
+            { id: 26, q: "Theo quy định của pháp luật, cơ quan chức năng có thẩm quyền được phép khám chỗ ở của công dân khi có căn cứ cho rằng ở đó có", options: ["A. người phạm tội đang lẩn trốn.", "B. tài sản quý hiếm.", "C. tình báo viên đang cư trú.", "D. nhiều người tụ tập."], correct: 0, exp: "Người phạm tội đang lẩn trốn là một trong hai căn cứ chính để thực hiện khám chỗ ở." },
+            { id: 27, q: "Theo quy định của pháp luật, hành vi tự tiện khám chỗ ở của công dân là vi phạm quyền", options: ["A. bất khả xâm phạm về chỗ ở của công dân.", "B. bảo hộ về tính mạng, sức khỏe của công dân.", "C. bảo hộ về danh dự, nhân phẩm của công dân.", "D. bất khả xâm phạm về thân thể của công dân."], correct: 0, exp: "Khám chỗ ở trái phép là vi phạm quyền bất khả xâm phạm về chỗ ở." }
+        ];
+
+        let answeredCount = 0;
+        let score = 0;
+        const total = data.length;
+        let scrollTimeout = null;
+
+        function render() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = data.map((item, idx) => `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 transition-all" id="box-${idx}">
+                    <div class="flex items-center mb-4">
+                        <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-lg text-sm">Câu ${idx + 1}</span>
+                        <span id="timer-label-${idx}" class="timer-badge">Chuyển sau 5s</span>
+                    </div>
+                    <p class="font-bold text-slate-800 text-lg mb-4">${item.q}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${item.options.map((opt, oIdx) => `
+                            <button 
+                                id="btn-${idx}-${oIdx}"
+                                onclick="pickImmediate(${idx}, ${oIdx})"
+                                class="option-button text-left p-4 rounded-xl bg-slate-50 text-slate-700 hover:bg-slate-100 font-medium"
+                            >
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="exp-${idx}" class="explanation-box"></div>
+                </div>
+            `).join('');
+        }
+
+        window.pickImmediate = function(qIdx, oIdx) {
+            const qData = data[qIdx];
+            const correctIdx = qData.correct;
+            const isCorrect = (oIdx === correctIdx);
+
+            // Avoid double answering
+            if (document.getElementById(`btn-${qIdx}-0`).disabled) return;
+
+            answeredCount++;
+            if (isCorrect) score++;
+
+            document.getElementById('progress-text').innerText = `Tiến độ: ${answeredCount}/${total} câu`;
+            
+            // Handle final finish button state
+            if (answeredCount === total) {
+                const finishBtn = document.getElementById('btn-finish');
+                finishBtn.disabled = false;
+                finishBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                finishBtn.onclick = function() {
+                    document.getElementById('summary-section').classList.remove('hidden');
+                    document.getElementById('final-score').innerText = `Tổng kết: ${score}/${total} câu đúng (${Math.round(score/total*100)}%)`;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+
+            // Show explanation immediately
+            const expBox = document.getElementById(`exp-${qIdx}`);
+            expBox.innerHTML = `<strong>📖 Giải thích:</strong> ${qData.exp}`;
+            expBox.classList.add('show');
+
+            // Disable buttons and show correct/wrong styles
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`btn-${qIdx}-${i}`);
+                btn.disabled = true;
+                btn.classList.add('disabled-state');
+
+                if (i === correctIdx) {
+                    btn.classList.add('correct-state');
+                    btn.innerHTML += " <span class='font-bold ml-1'>[ĐÚNG ✓]</span>";
+                } else if (i === oIdx && !isCorrect) {
+                    btn.classList.add('wrong-state');
+                    btn.innerHTML += " <span class='font-bold ml-1'>[SAI ✗]</span>";
+                }
+            }
+
+            // Auto-scroll logic after 5 seconds
+            if (qIdx < total - 1) {
+                const timerLabel = document.getElementById(`timer-label-${qIdx}`);
+                const statusLabel = document.getElementById('auto-scroll-status');
+                
+                timerLabel.style.display = 'inline-block';
+                statusLabel.classList.remove('hidden');
+
+                let timeLeft = 5;
+                const countdown = setInterval(() => {
+                    timeLeft--;
+                    if (timeLeft > 0) {
+                        timerLabel.innerText = `Chuyển sau ${timeLeft}s`;
+                    } else {
+                        clearInterval(countdown);
+                        timerLabel.style.display = 'none';
+                    }
+                }, 1000);
+
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    const nextBox = document.getElementById(`box-${qIdx + 1}`);
+                    if (nextBox) {
+                        const yOffset = -120;
+                        const y = nextBox.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                        window.scrollTo({top: y, behavior: 'smooth'});
+                    }
+                    statusLabel.classList.add('hidden');
+                }, 5000);
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
